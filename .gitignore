@@ -1,0 +1,45 @@
+# Python 缓存
+__pycache__/
+*.py[cod]
+*.so
+
+# 虚拟环境
+venv/
+.venv/
+env/
+
+# PyTorch 模型权重与检查点
+checkpoints/
+*.pth
+*.pt
+*.ckpt
+*.tar
+
+# 数据集与医学影像文件 (绝对隔离)
+data/
+dataset/
+datasets/
+*.npz
+*.npy
+*.zip
+*.tar.gz
+*.nii
+*.nii.gz
+*.csv
+
+# RAD 框架特有的输出文件夹与日志
+output_dir/
+outputs/
+*.log
+tensorboard/
+runs/
+
+# IDE 与 系统缓存
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# 环境变量与密钥
+.env
+secrets.json
