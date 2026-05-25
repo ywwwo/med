@@ -1,0 +1,188 @@
+疾病名称 (Disease),样本数量 (Count),占比 (Percentage %)
+psoriasis,127,3.175
+squamous cell carcinoma,121,3.025
+melanocytic-nevi,119,2.975
+lupus erythematosus,95,2.375
+lichen planus,92,2.3
+basal cell carcinoma,90,2.25
+scleroderma,81,2.025
+photodermatoses,76,1.9
+acne vulgaris,76,1.9
+sarcoidosis,75,1.875
+scabies,70,1.75
+allergic contact dermatitis,70,1.75
+neutrophilic dermatoses,69,1.725
+folliculitis,60,1.5
+seborrheic-keratosis,58,1.45
+melanoma,57,1.425
+verruca-vulgaris,50,1.25
+erythema multiforme,50,1.25
+pityriasis rubra pilaris,48,1.2
+drug eruption,48,1.2
+acne,46,1.15
+nematode infection,43,1.075
+eczema,43,1.075
+granuloma annulare,42,1.05
+basal-cell-carcinoma,41,1.025
+pityriasis rosea,39,0.975
+actinic keratosis,38,0.95
+vitiligo,38,0.95
+prurigo nodularis,38,0.95
+mycosis fungoides,36,0.9
+dermatomyositis,35,0.875
+hailey hailey disease,35,0.875
+epidermal-cyst,35,0.875
+dermatofibroma,34,0.85
+mycosis-fungoides,32,0.8
+porphyria,31,0.775
+seborrheic dermatitis,31,0.775
+urticaria,31,0.775
+porokeratosis actinic,30,0.75
+stevens johnson syndrome,29,0.725
+tuberous sclerosis,29,0.725
+squamous-cell-carcinoma-in-situ,28,0.7
+lyme disease,27,0.675
+telangiectases,27,0.675
+lupus subacute,27,0.675
+juvenile xanthogranuloma,27,0.675
+pediculosis lids,26,0.65
+keloid,26,0.65
+urticaria pigmentosa,25,0.625
+necrobiosis lipoidica,25,0.625
+milia,25,0.625
+pilar cyst,25,0.625
+dariers disease,25,0.625
+kaposi sarcoma,24,0.6
+papilomatosis confluentes and reticulate,24,0.6
+neurofibromatosis,24,0.6
+lentigo maligna,23,0.575
+erythema annulare centrifigum,23,0.575
+acrodermatitis enteropathica,23,0.575
+pyogenic granuloma,23,0.575
+syringoma,23,0.575
+rosacea,22,0.55
+fixed eruptions,22,0.55
+mucous cyst,21,0.525
+lymphangioma,21,0.525
+malignant melanoma,21,0.525
+halo nevus,21,0.525
+cheilitis,21,0.525
+epidermal nevus,20,0.5
+xeroderma pigmentosum,20,0.5
+lichen amyloidosis,20,0.5
+incontinentia pigmenti,20,0.5
+fordyce spots,20,0.5
+porokeratosis of mibelli,20,0.5
+lichen simplex,19,0.475
+acrochordon,19,0.475
+tick bite,19,0.475
+ehlers danlos syndrome,19,0.475
+tungiasis,19,0.475
+nevus sebaceous of jadassohn,19,0.475
+erythema nodosum,19,0.475
+dyshidrotic eczema,19,0.475
+acquired autoimmune bullous diseaseherpes gestationis,19,0.475
+striae,18,0.45
+superficial spreading melanoma ssm,18,0.45
+perioral dermatitis,18,0.45
+scleromyxedema,18,0.45
+aplasia cutis,17,0.425
+port wine stain,17,0.425
+squamous-cell-carcinoma,17,0.425
+congenital nevus,17,0.425
+rhinophyma,17,0.425
+keratosis pilaris,17,0.425
+hidradenitis,16,0.4
+xanthomas,16,0.4
+dysplastic-nevus,16,0.4
+nevocytic nevus,15,0.375
+mucinosis,15,0.375
+solid cystic basal cell carcinoma,15,0.375
+seborrheic-keratosis-irritated,14,0.35
+seborrheic keratosis,14,0.35
+acanthosis nigricans,14,0.35
+basal cell carcinoma morpheiform,14,0.35
+langerhans cell histiocytosis,14,0.35
+paronychia,14,0.35
+calcinosis cutis,14,0.35
+pyogenic-granuloma,14,0.35
+stasis edema,13,0.325
+naevus comedonicus,13,0.325
+factitial dermatitis,13,0.325
+epidermolysis bullosa,13,0.325
+pityriasis lichenoides chronica,12,0.3
+ichthyosis vulgaris,12,0.3
+pustular psoriasis,12,0.3
+disseminated actinic porokeratosis,12,0.3
+neurofibroma,12,0.3
+neurodermatitis,12,0.3
+angioma,11,0.275
+erythema elevatum diutinum,11,0.275
+drug induced pigmentary changes,11,0.275
+becker nevus,11,0.275
+pilomatricoma,11,0.275
+neurotic excoriations,11,0.275
+eccrine-poroma,10,0.25
+livedo reticularis,10,0.25
+behcets disease,10,0.25
+granuloma pyogenic,9,0.225
+sun damaged skin,9,0.225
+myiasis,8,0.2
+squamous-cell-carcinoma-keratoacanthoma,8,0.2
+melanoma-acral-lentiginous,7,0.175
+molluscum-contagiosum,6,0.15
+kaposi-sarcoma,6,0.15
+nevus-lipomatosus-superficialis,6,0.15
+lipoma,6,0.15
+basal-cell-carcinoma-nodular,6,0.15
+blue-nevus,6,0.15
+melanoma-in-situ,5,0.125
+inverted-follicular-keratosis,5,0.125
+metastatic-carcinoma,5,0.125
+prurigo-nodularis,5,0.125
+eczema-spongiotic-dermatitis,4,0.1
+solar-lentigo,4,0.1
+actinic-keratosis,4,0.1
+benign-keratosis,3,0.075
+trichilemmoma,3,0.075
+hyperpigmentation,3,0.075
+arteriovenous-hemangioma,3,0.075
+abrasions-ulcerations-and-physical-injuries,3,0.075
+fibrous-papule,2,0.05
+syringocystadenoma-papilliferum,2,0.05
+acquired-digital-fibrokeratoma,2,0.05
+condyloma-accuminatum,2,0.05
+xanthogranuloma,2,0.05
+basal-cell-carcinoma-superficial,2,0.05
+scar,2,0.05
+foreign-body-granuloma,2,0.05
+trichofolliculoma,2,0.05
+graft-vs-host-disease,2,0.05
+onychomycosis,2,0.05
+coccidioidomycosis,1,0.025
+reactive-lymphoid-hyperplasia,1,0.025
+cellular-neurothekeoma,1,0.025
+blastic-plasmacytoid-dendritic-cell-neoplasm,1,0.025
+sebaceous-carcinoma,1,0.025
+lichenoid-keratosis,1,0.025
+chondroid-syringoma,1,0.025
+tinea-pedis,1,0.025
+clear-cell-acanthoma,1,0.025
+abscess,1,0.025
+leukemia-cutis,1,0.025
+wart,1,0.025
+acral-melanotic-macule,1,0.025
+nodular-melanoma-(nm),1,0.025
+neuroma,1,0.025
+morphea,1,0.025
+verruciform-xanthoma,1,0.025
+acne-cystic,1,0.025
+atypical-spindle-cell-nevus-of-reed,1,0.025
+hematoma,1,0.025
+angioleiomyoma,1,0.025
+subcutaneous-t-cell-lymphoma,1,0.025
+lymphocytic-infiltrations,1,0.025
+focal-acral-hyperkeratosis,1,0.025
+glomangioma,1,0.025
+epidermal-nevus,1,0.025
+pigmented-spindle-cell-nevus-of-reed,1,0.025

@@ -1,20 +1,25 @@
-# 训练集 CSV 文件路径：包含图像路径和 50 类皮肤病标签
-ICD_train_file: './preprocess/skin/skincap_50_train_set.csv'
-# 测试集 CSV 文件路径
-ICD_test_file: './preprocess/skin/skincap_50_test_set.csv'
+# # 训练集 CSV 文件路径：包含图像路径和 50 类皮肤病标签
+# ICD_train_file: './preprocess/skin/skincap_50_train_set.csv'
+# # 测试集 CSV 文件路径
+# ICD_test_file: './preprocess/skin/skincap_50_test_set.csv'
+
+ICD_train_file: 'preprocess/skin/splits/skincap_50_train_set.csv'
+ICD_val_file:   'preprocess/skin/splits/skincap_50_val_set.csv'
+ICD_test_file:  'preprocess/skin/splits/skincap_50_test_set.csv'
 
 
-#ICD_train_file: '/your_path/RAD/csv_files/skincap_50_train_set.csv'
-#ICD_test_file: '/your_path/RAD/csv_files/skincap_50_test_set.csv'
+monitor_metric: 'mean_ap'
+early_stop_patience: 10
 
 # 输入图像的分辨率（512x512）
-image_res: 512         #512
+image_res: 256         #512
 # 训练时的批次大小
-batch_size: 16         # 16
+batch_size: 4         # 16
 # 测试时的批次大小
-test_batch_size: 16
+test_batch_size: 8   # 16
+val_batch_size: 8     #32
 # 梯度累加步数：1 表示不进行梯度累加
-grad_accumulation_steps: 1
+grad_accumulation_steps: 4   #4
 # 训练数据加载的线程数
 num_workers: 8        #8
 # 测试数据加载的线程数

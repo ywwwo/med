@@ -49,6 +49,29 @@ def seed_torch(seed=42):
     torch.backends.cudnn.deterministic = True
     torch.backends.cudnn.benchmark = False
 
+
+def freeze_backbone_keep_projection(module, trainable_keywords, module_name):
+    """冻结编码器主干，只保留投影层训练。
+
+    RAD 的 image_encoder/text_encoder 内部包含两部分：
+    1. backbone：ResNet/ConvNeXt/BERT，参数量大，冻结后能明显节省显存；
+    2. projection：res_l1/res_l2、conv_l1/conv_l2、mlp_embed，继续训练以学习任务相关的 768 维共享空间。
+    """
+    trainable_params = 0
+    frozen_params = 0
+    for name, param in module.named_parameters():
+        keep_trainable = any(keyword in name for keyword in trainable_keywords)
+        param.requires_grad = keep_trainable
+        if keep_trainable:
+            trainable_params += param.numel()
+        else:
+            frozen_params += param.numel()
+
+    print(
+        f"{module_name}: freeze backbone, keep projection trainable "
+        f"(trainable={trainable_params:,}, frozen={frozen_params:,})"
+    )
+
 def main(args, config):
     torch.cuda.current_device()
     torch.cuda._initialized = True
@@ -94,18 +117,20 @@ def main(args, config):
     train_dataloader.num_samples = len(train_dataset)
     train_dataloader.num_batches = len(train_dataloader)  
 
+    # 验证集用于选择 best epoch；没有单独验证集的旧配置会回退到 test 文件。
+    val_file = config.get('ICD_val_file', config['ICD_test_file'])
     if 'fair_ori' in args.dataset:
-        val_dataset = Fair_ori_test_dataset(config['ICD_test_file'],config['image_res'])
+        val_dataset = Fair_ori_test_dataset(val_file,config['image_res'])
     elif 'skin' in args.dataset:
-        val_dataset = Skin_Test_Dataset(config['ICD_test_file'],config['image_res'])
+        val_dataset = Skin_Test_Dataset(val_file,config['image_res'])
     elif 'nacc' in args.dataset:
-        val_dataset = NACC_Test_Dataset(config['ICD_test_file'], config['image_res'])
+        val_dataset = NACC_Test_Dataset(val_file, config['image_res'])
     else:
-        val_dataset = ICD_Dataset(config['ICD_test_file'],config['image_res'])
-    val_sampler = torch.utils.data.distributed.DistributedSampler(val_dataset,num_replicas=num_tasks, rank=sampler_rank, shuffle=True)
+        val_dataset = ICD_Dataset(val_file,config['image_res'])
+    val_sampler = torch.utils.data.distributed.DistributedSampler(val_dataset,num_replicas=num_tasks, rank=sampler_rank, shuffle=False)
     val_dataloader =DataLoader(
             val_dataset,
-            batch_size=config['test_batch_size'],
+            batch_size=config.get('val_batch_size', config['test_batch_size']),
             num_workers=8,
             pin_memory=True,
             sampler=val_sampler,
@@ -115,6 +140,29 @@ def main(args, config):
         )     
     val_dataloader.num_samples = len(val_dataset)
     val_dataloader.num_batches = len(val_dataloader) 
+
+    # 测试集只用于最终报告；训练结束后使用验证集选出的 epoch/融合权重进行评估。
+    if 'fair_ori' in args.dataset:
+        test_dataset = Fair_ori_test_dataset(config['ICD_test_file'],config['image_res'])
+    elif 'skin' in args.dataset:
+        test_dataset = Skin_Test_Dataset(config['ICD_test_file'],config['image_res'])
+    elif 'nacc' in args.dataset:
+        test_dataset = NACC_Test_Dataset(config['ICD_test_file'], config['image_res'])
+    else:
+        test_dataset = ICD_Dataset(config['ICD_test_file'],config['image_res'])
+    test_sampler = torch.utils.data.distributed.DistributedSampler(test_dataset,num_replicas=num_tasks, rank=sampler_rank, shuffle=False)
+    test_dataloader =DataLoader(
+            test_dataset,
+            batch_size=config['test_batch_size'],
+            num_workers=8,
+            pin_memory=True,
+            sampler=test_sampler,
+            collate_fn=None,
+            worker_init_fn=utils.seed_worker,
+            drop_last=False,
+        )
+    test_dataloader.num_samples = len(test_dataset)
+    test_dataloader.num_batches = len(test_dataloader)
 
     if 'res' in args.image_encoder_name:
         if 'nacc' in args.dataset:
@@ -141,6 +189,21 @@ def main(args, config):
     if args.bert_model_name:
         tokenizer = AutoTokenizer.from_pretrained(args.bert_model_name,do_lower_case=True, local_files_only=True)
         text_encoder = Text_Encoder_Bert(bert_model_name=args.bert_model_name).cuda()
+
+    if args.freeze_image_backbone:
+        # 图像编码器保留投影层训练：ResNet 用 res_l1/res_l2，ConvNeXt 用 conv_l1/conv_l2。
+        freeze_backbone_keep_projection(
+            image_encoder,
+            trainable_keywords=('res_l1', 'res_l2', 'conv_l1', 'conv_l2'),
+            module_name='image_encoder'
+        )
+    if args.freeze_text_backbone:
+        # 文本编码器保留 mlp_embed 训练，BERT 主体冻结以节省显存。
+        freeze_backbone_keep_projection(
+            text_encoder,
+            trainable_keywords=('mlp_embed',),
+            module_name='text_encoder'
+        )
 
     model = TQN_Model_fusion(embed_dim=args.embed_dim).cuda()
     model_guideline = TQN_Model_fusion(embed_dim=args.embed_dim).cuda()
@@ -200,7 +263,10 @@ def main(args, config):
         writer.add_scalar('lr/leaning_rate',  lr_scheduler._get_lr(epoch)[0] , epoch)
 
 
-        valid_on_ICD(model, model_guideline, image_encoder, text_encoder, tokenizer, val_dataloader,epoch,device,args,config, args.guideline_path)
+        valid_on_ICD(model, model_guideline, image_encoder, text_encoder, tokenizer, val_dataloader,epoch,device,args,config, args.guideline_path, split='val')
+
+        # 测试集 logits 只保存，不参与 best epoch/权重选择；最终由验证集结果决定使用哪一轮。
+        valid_on_ICD(model, model_guideline, image_encoder, text_encoder, tokenizer, test_dataloader,epoch,device,args,config, args.guideline_path, split='test')
 
         if utils.is_main_process() and (epoch+1)%10==0 :  
             save_obj = {
@@ -220,8 +286,11 @@ def main(args, config):
     total_time = time.time() - start_time
     total_time_str = str(datetime.timedelta(seconds=int(total_time)))
     print('Training time {}'.format(total_time_str))
-    print('Evaluating')
-    test_logits(args, config, max_epoch)
+    print('Evaluating on validation split')
+    val_result = test_logits(args, config, max_epoch, split='val')
+    print(f"Best validation epoch: {val_result['best_epoch']}")
+    print('Evaluating on test split')
+    test_logits(args, config, max_epoch, split='test', fixed_epoch=val_result['best_epoch'], fixed_weights=val_result['best_weights'])
 
 
 
@@ -251,6 +320,10 @@ if __name__ == '__main__':
     parser.add_argument('--bert_model_name', default='')
     parser.add_argument('--max_length', default=512, type=int)
     parser.add_argument('--embed_dim', type=int, default=768, help='embedding dim')
+    parser.add_argument('--freeze_image_backbone', action='store_true',
+                        help='freeze ResNet/ConvNeXt backbone and train only image projection layers')
+    parser.add_argument('--freeze_text_backbone', action='store_true',
+                        help='freeze BERT backbone and train only text projection layers')
     
     parser.add_argument('--device', default='cuda')
     parser.add_argument('--seed', default=42, type=int)

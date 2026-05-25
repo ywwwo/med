@@ -14,18 +14,20 @@ checkpoints/
 *.pt
 *.ckpt
 *.tar
+*.bin
+*.safetensors
+*.h5
+
+# Hugging Face local pretrained models/cache
+models/.hf_cache/
+models/ClinicalBERT/
 
 # 数据集与医学影像文件 (绝对隔离)
 data/
-dataset/
+dataset/*
+!dataset/*.py
 datasets/
 *.npz
-*.npy
-*.zip
-*.tar.gz
-*.nii
-*.nii.gz
-*.csv
 
 # RAD 框架特有的输出文件夹与日志
 output_dir/
@@ -33,6 +35,7 @@ outputs/
 *.log
 tensorboard/
 runs/
+wandb/
 
 # IDE 与 系统缓存
 .vscode/

@@ -5,7 +5,7 @@ df = pd.read_csv('output_file.csv')
 disease_counts = df['disease'].value_counts()
 
 print('len(disease_counts)=', len(disease_counts))
-
+#只要频率最高的50中常见皮肤病
 top_50_diseases = disease_counts.head(50).index
 
 df_filtered = df[df['disease'].isin(top_50_diseases)]

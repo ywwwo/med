@@ -467,7 +467,7 @@ def train_grad_acc(model, model_guideline, image_encoder, text_encoder, tokenize
     return {k: "{:.6f}".format(meter.global_avg) for k, meter in metric_logger.meters.items()}
 
 # ----------------- 验证函数 -----------------
-def valid_on_ICD(model, model_guideline, image_encoder, text_encoder, tokenizer, data_loader, epoch, device, args, config, guideline_path):
+def valid_on_ICD(model, model_guideline, image_encoder, text_encoder, tokenizer, data_loader, epoch, device, args, config, guideline_path, split=''):
     model.eval()
     model_guideline.eval()
     image_encoder.eval()
@@ -664,26 +664,29 @@ def valid_on_ICD(model, model_guideline, image_encoder, text_encoder, tokenizer,
     gt_np = gt.cpu().numpy()
     pred_np = pred.cpu().numpy()
 
-    pred_file_name = f"pred_epoch_{epoch}.npy" 
+    # 用 split 前缀区分验证集和测试集，避免两者 logits 文件互相覆盖。
+    file_prefix = f"{split}_" if split else ""
+
+    pred_file_name = f"{file_prefix}pred_epoch_{epoch}.npy" 
     pred_file_path = os.path.join(args.output_dir, pred_file_name)
     np.save(pred_file_path, pred_np)
 
-    gt_file_name = f"gt_epoch_{epoch}.npy" 
+    gt_file_name = f"{file_prefix}gt_epoch_{epoch}.npy" 
     gt_file_path = os.path.join(args.output_dir, gt_file_name)
     np.save(gt_file_path, gt_np)
 
     if guideline_path:
         pred_guideline_np = pred_guideline.cpu().numpy()
-        pred_guideline_file_name = f"pred_guideline_epoch_{epoch}.npy" 
+        pred_guideline_file_name = f"{file_prefix}pred_guideline_epoch_{epoch}.npy" 
         pred_guideline_file_path = os.path.join(args.output_dir, pred_guideline_file_name)
         np.save(pred_guideline_file_path, pred_guideline_np)
 
         pred_avg_np = pred_avg.cpu().numpy()
-        pred_avg_file_name = f"pred_avg_epoch_{epoch}.npy" 
+        pred_avg_file_name = f"{file_prefix}pred_avg_epoch_{epoch}.npy" 
         pred_avg_file_path = os.path.join(args.output_dir, pred_avg_file_name)
         np.save(pred_avg_file_path, pred_avg_np)
 
-def test_logits(args, config, max_epoch):
+def test_logits(args, config, max_epoch, split='', fixed_epoch=None, fixed_weights=None):
     if 'fair_ori' in args.dataset:
         n_class = 1
     elif 'skin' in args.dataset:
@@ -692,19 +695,37 @@ def test_logits(args, config, max_epoch):
         n_class = 11
     else:
         n_class = 53
+    file_prefix = f"{split}_" if split else ""
+
+    def load_epoch_logits(epoch):
+        gt_file_name = f"{file_prefix}gt_epoch_{epoch}.npy" 
+        gt_file_path = os.path.join(args.output_dir, gt_file_name)
+        pred1_file_name = f"{file_prefix}pred_epoch_{epoch}.npy" 
+        pred1_file_path = os.path.join(args.output_dir, pred1_file_name)
+        pred2_file_name = f"{file_prefix}pred_guideline_epoch_{epoch}.npy" 
+        pred2_file_path = os.path.join(args.output_dir, pred2_file_name)
+        return np.load(gt_file_path), np.load(pred1_file_path), np.load(pred2_file_path)
+
+    if fixed_epoch is not None:
+        # 测试集只使用验证集选出的 epoch 和融合权重，不再参与模型选择。
+        gt, logits1, logits2 = load_epoch_logits(fixed_epoch)
+        result = evaluate_combined_logits(gt, logits1, logits2, n_class, args, weights=fixed_weights, output_prefix=split)
+        result['best_epoch'] = fixed_epoch
+        return result
+
     best_epoch = 0
     best_metrics = 0
+    best_gt = None
+    best_logits1 = None
+    best_logits2 = None
     for i in range(0, max_epoch):
-        gt_file_name = f"gt_epoch_{i}.npy" 
-        gt_file_path = os.path.join(args.output_dir, gt_file_name)
-        pred1_file_name = f"pred_epoch_{i}.npy" 
-        pred1_file_path = os.path.join(args.output_dir, pred1_file_name)
-        pred2_file_name = f"pred_guideline_epoch_{i}.npy" 
-        pred2_file_path = os.path.join(args.output_dir, pred2_file_name)
+        gt_file_path = os.path.join(args.output_dir, f"{file_prefix}gt_epoch_{i}.npy")
+        pred1_file_path = os.path.join(args.output_dir, f"{file_prefix}pred_epoch_{i}.npy")
+        pred2_file_path = os.path.join(args.output_dir, f"{file_prefix}pred_guideline_epoch_{i}.npy")
+        if not (os.path.exists(gt_file_path) and os.path.exists(pred1_file_path) and os.path.exists(pred2_file_path)):
+            continue
 
-        gt = np.load(gt_file_path)
-        logits1 = np.load(pred1_file_path)
-        logits2 = np.load(pred2_file_path)
+        gt, logits1, logits2 = load_epoch_logits(i)
 
         current_metrics_1 = compute_metrics(gt, logits1, n_class)
         current_metrics_2 = compute_metrics(gt, logits2, n_class)
@@ -720,7 +741,13 @@ def test_logits(args, config, max_epoch):
             best_logits1 = logits1
             best_logits2 = logits2
 
-    evaluate_combined_logits(best_gt, best_logits1, best_logits2, n_class, args)
+    if best_gt is None:
+        raise FileNotFoundError(f"No logits found for split='{split}' in {args.output_dir}")
+
+    result = evaluate_combined_logits(best_gt, best_logits1, best_logits2, n_class, args, output_prefix=split)
+    result['best_epoch'] = best_epoch
+    result['best_metrics'] = float(best_metrics)
+    return result
 
 
 def compute_AUCs(gt, pred, n_class):
@@ -795,37 +822,41 @@ def compute_metrics(gt, pred, n_class):
 def compute_subset_accuracy(gt, pred):
     return np.mean(np.all(gt == pred, axis=1))
 
-def evaluate_combined_logits(gt, logits1, logits2, n_class, args):
-    weights = np.arange(0, 1.02, 0.1)
-    best_weights = np.ones(n_class)
-    
-    for class_idx in range(n_class):
-        best_avg_metric = -1
-        best_weight_for_class = 1
-        
-        for w in weights:
-            current_weights = best_weights.copy()
-            current_weights[class_idx] = w
+def evaluate_combined_logits(gt, logits1, logits2, n_class, args, weights=None, output_prefix=''):
+    weight_grid = np.arange(0, 1.02, 0.1)
+    if weights is None:
+        best_weights = np.ones(n_class)
+        for class_idx in range(n_class):
+            best_avg_metric = -1
+            best_weight_for_class = 1
             
-            combined_logits = logits1 * current_weights.reshape(1, -1) + logits2 * (1 - current_weights).reshape(1, -1)
-            
-            metrics = compute_metrics(gt, combined_logits, n_class)
-            avg_metrics = np.mean([np.mean(metrics[0]), metrics[2], np.mean(metrics[3]), 
-                                   np.mean(metrics[4]), np.mean(metrics[5]), np.mean(metrics[6]), metrics[7]])
+            for w in weight_grid:
+                current_weights = best_weights.copy()
+                current_weights[class_idx] = w
+                
+                combined_logits = logits1 * current_weights.reshape(1, -1) + logits2 * (1 - current_weights).reshape(1, -1)
+                
+                metrics = compute_metrics(gt, combined_logits, n_class)
+                avg_metrics = np.mean([np.mean(metrics[0]), metrics[2], np.mean(metrics[3]), 
+                                       np.mean(metrics[4]), np.mean(metrics[5]), np.mean(metrics[6]), metrics[7]])
 
-            if avg_metrics > best_avg_metric:
-                best_avg_metric = avg_metrics
-                best_weight_for_class = w
-        
-        best_weights[class_idx] = best_weight_for_class
+                if avg_metrics > best_avg_metric:
+                    best_avg_metric = avg_metrics
+                    best_weight_for_class = w
+            
+            best_weights[class_idx] = best_weight_for_class
+    else:
+        # 测试集复用验证集学到的融合权重。
+        best_weights = np.asarray(weights)
     
     final_combined_logits = logits1 * best_weights.reshape(1, -1) + logits2 * (1 - best_weights).reshape(1, -1)
     final_metrics = compute_metrics(gt, final_combined_logits, n_class)
-    final_path = os.path.join(args.output_dir, f"pred_fused.npy")
+    file_prefix = f"{output_prefix}_" if output_prefix else ""
+    final_path = os.path.join(args.output_dir, f"{file_prefix}pred_fused.npy")
 
     np.save(final_path, final_combined_logits)
     
-    print("\nFinal Metrics:")
+    print(f"\nFinal Metrics ({output_prefix or 'eval'}):")
     print(f"AUCs: {np.mean(final_metrics[0]) * 100}")
     print(f"Mean AP: {final_metrics[2] * 100}")
     print(f"Accuracies: {np.mean(final_metrics[3]) * 100}")
@@ -833,3 +864,10 @@ def evaluate_combined_logits(gt, logits1, logits2, n_class, args):
     print(f"Precisions: {np.mean(final_metrics[5]) * 100}")
     print(f"Recalls: {np.mean(final_metrics[6]) * 100}")
     print(f"Subset Accuracy: {final_metrics[7] * 100}")
+    # ==========================================
+    # ✨ 新增：返回聚合指标供 main_rad.py 主循环使用
+    # ==========================================
+    mean_auc = float(np.nanmean(final_metrics[0]))
+    mean_ap = float(final_metrics[2])
+    subset_acc = float(final_metrics[7])
+    return {'mean_auc': mean_auc, 'mean_ap': mean_ap, 'subset_acc': subset_acc, 'best_weights': best_weights}
